@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тени Душанбе — прототип</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;font-family:Arial,sans-serif}#game{position:fixed;inset:0}#hud{position:fixed;left:18px;top:16px;color:#fff;text-shadow:0 2px 5px #000;pointer-events:none}#title{font-size:20px;font-weight:800;letter-spacing:1px}#sub{font-size:12px;opacity:.8;margin-top:4px}#help{position:fixed;left:18px;bottom:18px;color:#fff;background:#101820c9;padding:12px 14px;border:1px solid #ffffff30;border-radius:8px;font-size:13px;line-height:1.6}#status{position:fixed;right:18px;top:16px;color:#fff;background:#101820c9;padding:10px 12px;border-radius:8px;font-size:13px}button{position:fixed;right:18px;bottom:18px;padding:10px 14px;background:#d3a34a;color:#17130c;border:0;border-radius:7px;font-weight:700;cursor:pointer}#notice{position:fixed;left:50%;top:18px;transform:translateX(-50%);color:#fff;background:#111c;padding:9px 14px;border-radius:8px;font-size:13px}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud"><div id="title">СОЯҲОИ ДУШАНБЕ</div><div id="sub">ТЕНИ ДУШАНБЕ · ранняя версия</div></div>
+<div id="status">Пешком · День</div>
+<div id="help"><b>Управление</b><br>W A S D — движение<br>Shift — бег<br>Мышь — осмотреться<br>Пробел — остановиться</div>
+<button id="timeBtn">Сменить время</button>
+<div id="notice">Загрузка 3D-мира…</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const host=document.querySelector('#game'), notice=document.querySelector('#notice'), status=document.querySelector('#status');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91a9b8);scene.fog=new THREE.Fog(0x91a9b8,90,330);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,700);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xc9dcf0,0x454039,2));
+const sun=new THREE.DirectionalLight(0xffe0b2,2.2);sun.position.set(-45,85,35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520),new THREE.MeshStandardMaterial({color:0x77796f,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const roadMat=new THREE.MeshStandardMaterial({color:0x292d30,roughness:.95}),lineMat=new THREE.MeshStandardMaterial({color:0xd8d1b8});
+function road(x,z,w,d){let m=new THREE.Mesh(new THREE.BoxGeometry(w,.08,d),roadMat);m.position.set(x,.05,z);m.receiveShadow=true;scene.add(m);if(w>d){for(let a=-w/2+4;a<w/2-2;a+=8){let l=new THREE.Mesh(new THREE.BoxGeometry(3,.09,.12),lineMat);l.position.set(x+a,.11,z);scene.add(l)}}else{for(let a=-d/2+4;a<d/2-2;a+=8){let l=new THREE.Mesh(new THREE.BoxGeometry(.12,.09,3),lineMat);l.position.set(x,.11,z+a);scene.add(l)}}}
+road(0,0,520,13);road(0,0,13,520);road(0,75,520,10);road(90,0,10,520);
+const mats=[0xb6a58b,0x9caaa5,0xc1b7a4,0x777f83,0xb5a18d].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9}));
+function building(x,z,w,d,h,i){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mats[i%mats.length]);b.position.set(x,h/2,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.25,.35,d+.25),new THREE.MeshStandardMaterial({color:0x55534d}));roof.position.set(x,h+.15,z);scene.add(roof)}
+for(let x=-210;x<=210;x+=30)for(let z=-210;z<=210;z+=30){if(Math.abs(x)<13||Math.abs(z)<13||Math.abs(z-75)<10||Math.abs(x-90)<10)continue;const h=12+((Math.abs(x*7+z*3)%6)*4);building(x+(x%3),z,16,16,h,Math.abs(x+z)%5)}
+const treeMat=new THREE.MeshStandardMaterial({color:0x385b42}),trunkMat=new THREE.MeshStandardMaterial({color:0x59412d});
+for(let i=0;i<65;i++){let x=((i*47)%430)-215,z=((i*79)%430)-215;if(Math.abs(x)<18||Math.abs(z)<18)continue;let t=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,2.4,7),trunkMat);t.position.set(x,1.2,z);scene.add(t);let crown=new THREE.Mesh(new THREE.SphereGeometry(2.1,8,7),treeMat);crown.position.set(x,3.7,z);crown.castShadow=true;scene.add(crown)}
+const player=new THREE.Group();scene.add(player);const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,.9,4,8),new THREE.MeshStandardMaterial({color:0x283d4c}));body.position.y=1.15;body.castShadow=true;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),new THREE.MeshStandardMaterial({color:0xb88968}));head.position.y=2.05;head.castShadow=true;player.add(head);player.position.set(5,0,5);
+let yaw=0,pitch=.2,night=false;const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('click',()=>renderer.domElement.requestPointerLock());addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0025;pitch=Math.max(-.1,Math.min(.7,pitch-e.movementY*.002))}});
+document.querySelector('#timeBtn').onclick=()=>{night=!night;scene.background.set(night?0x101a2c:0x91a9b8);scene.fog.color.copy(scene.background);sun.intensity=night?.35:2.2;status.textContent=night?'Пешком · Ночь':'Пешком · День'};
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);let f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(keys.Space){f=0;s=0}const speed=keys.ShiftLeft||keys.ShiftRight?13:7;const dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt,dz=(Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-245,245);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-245,245);if(f||s)player.rotation.y=Math.atan2(dx,dz);const target=new THREE.Vector3(player.position.x,1.4,player.position.z);const offset=new THREE.Vector3(Math.sin(yaw)*10,5+pitch*5,Math.cos(yaw)*10);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target);renderer.render(scene,camera)}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});notice.textContent='Мир загружен · кликни по экрану для управления мышью';setTimeout(()=>notice.style.display='none',5000);animate();
+</script>
+</body></html>
